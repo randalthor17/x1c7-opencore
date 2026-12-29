@@ -1,0 +1,40 @@
+CPUFriendDataProvider.kext - modification notes (2026-12-28)
+=============================================================
+Machine: ThinkPad X1 Carbon Gen 7, i5-8265U, SMBIOS MacBookPro15,4, stock (reset) BIOS.
+
+Problem found
+  Stress test: all-core clock pinned at ~1.9 GHz, ~7-8 W package, 57-61 C,
+  thermal pressure Nominal. Cause: EPP 0xC0 ("max power saving") in every
+  frequency vector. Cooling (fan/paste) was healthy.
+
+Previous data (tools/cpufriend.py output)
+  Base: Apple MacBookPro15,3 profile (Mac-1E7E29AD0135F9BC), with:
+    LFM            0x0D -> 0x04 (400 MHz)
+    epp            0x80 -> 0xC0
+    perf-bias      5    -> 7
+    lpm_ratio      26   -> removed  (macOS Low Power Mode had no cap to apply)
+    hard-rt-ns     added (4000000)
+    Top level: + MacBook Air app hints, - AutoPowerOff
+
+New data
+  Vectors: Apple MacBookPro15,3 vectors byte-for-byte, except LFM = 0x04.
+    => epp 0x80 (Apple MBP15,3 / MacBook Air value), perf-bias 5 (Apple MBP value),
+       lpm_ratio 26 (2.6 GHz cap while Low Power Mode is on), LFM 400 MHz.
+  Top level unchanged from previous data (MBA hints kept, AutoPowerOff absent,
+  MBP15,3 ThermalConfiguration and Frequencies).
+
+Power plan
+  sudo pmset -c lowpowermode 0   (AC: full turbo)
+  sudo pmset -b lowpowermode 1   (battery: Low Power Mode, capped at lpm_ratio)
+
+Revert
+  Copy EFI/OC/CPUFriendDataProvider.kext.original-backup over
+  EFI/OC/Kexts/CPUFriendDataProvider.kext (also in ~/EFI-backup-2026-12-28).
+  Restore EFI/OC/config.plist.original-backup to undo the Comment change.
+
+Note: regenerating with tools/cpufriend.py will overwrite this; update its
+EPP/perf-bias/lpm settings there too.
+If clocks stay low after reboot, try EPP 0x40 next.
+
+Companion: DYTC auto-switcher (Performance on AC, Balance on battery)
+  documented in EFI/OC/Docs/ThinkDYTC/README.txt
